@@ -38,6 +38,7 @@ public class TradeServiceImpl implements TradeServiceInterface {
     // Add additional beans here if needed for your implementation
 
     @Override
+    @Transactional
     public TradeResponse executeTrade(TradeRequest tradeRequest) {
         Long userId = tradeRequest.getUserId();
         TradeType tradeType = tradeRequest.getTradeType();
