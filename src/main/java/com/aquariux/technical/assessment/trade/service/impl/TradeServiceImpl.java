@@ -8,14 +8,8 @@ import com.aquariux.technical.assessment.trade.entity.CryptoPrice;
 import com.aquariux.technical.assessment.trade.entity.Trade;
 import com.aquariux.technical.assessment.trade.entity.UserWallet;
 import com.aquariux.technical.assessment.trade.enums.TradeType;
-import com.aquariux.technical.assessment.trade.exception.InsufficientBalanceException;
-import com.aquariux.technical.assessment.trade.exception.InvalidTradeException;
-import com.aquariux.technical.assessment.trade.exception.PriceUnavailableException;
-import com.aquariux.technical.assessment.trade.exception.UnsupportedTradingPairException;
-import com.aquariux.technical.assessment.trade.mapper.CryptoPairMapper;
-import com.aquariux.technical.assessment.trade.mapper.CryptoPriceMapper;
-import com.aquariux.technical.assessment.trade.mapper.TradeMapper;
-import com.aquariux.technical.assessment.trade.mapper.UserWalletMapper;
+import com.aquariux.technical.assessment.trade.exception.*;
+import com.aquariux.technical.assessment.trade.mapper.*;
 import com.aquariux.technical.assessment.trade.service.TradeServiceInterface;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +30,7 @@ public class TradeServiceImpl implements TradeServiceInterface {
     static final int AMOUNT_SCALE = 8;
 
     private final TradeMapper tradeMapper;
+    private final UserMapper userMapper;
     private final CryptoPairMapper cryptoPairMapper;
     private final CryptoPriceMapper cryptoPriceMapper;
     private final UserWalletMapper userWalletMapper;
@@ -43,8 +38,6 @@ public class TradeServiceImpl implements TradeServiceInterface {
 
     @Override
     public TradeResponse executeTrade(TradeRequest tradeRequest) {
-        // TODO: Implement the core trading engine
-        // What should happen when a user executes a trade?
         Long userId = tradeRequest.getUserId();
         TradeType tradeType = tradeRequest.getTradeType();
         String pairName = tradeRequest.getPairName().trim().toUpperCase(Locale.ROOT);
@@ -54,6 +47,10 @@ public class TradeServiceImpl implements TradeServiceInterface {
         if (pair == null) {
             log.error("Trade execution failed: Invalid or inactive {}", pairName);
             throw new UnsupportedTradingPairException(pairName);
+        }
+
+        if (userMapper.lockById(userId) == null) {
+            throw new UserNotFoundException(userId);
         }
 
 
