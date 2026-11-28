@@ -24,4 +24,7 @@ public class TradeResponse {
     private BigDecimal totalAmount;
 
     private LocalDateTime tradeTime;
+
+    private String clientOrderId;
+
 }

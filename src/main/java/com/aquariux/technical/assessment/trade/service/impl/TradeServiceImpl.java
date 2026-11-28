@@ -21,6 +21,7 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 @Slf4j
 @Service
@@ -53,6 +54,13 @@ public class TradeServiceImpl implements TradeServiceInterface {
             throw new UserNotFoundException(userId);
         }
 
+        if (tradeRequest.getClientOrderId() != null) {
+            Trade existing = tradeMapper.findByUserIdAndClientOrderId(userId, tradeRequest.getClientOrderId());
+            if (existing != null) {
+                return replay(existing, pair, tradeType, quantity);
+            }
+        }
+
 
         LocalDateTime now = LocalDateTime.now();
 
@@ -80,6 +88,8 @@ public class TradeServiceImpl implements TradeServiceInterface {
         trade.setPrice(price);
         trade.setTotalAmount(totalAmount);
         trade.setTradeTime(now);
+        trade.setClientOrderId(tradeRequest.getClientOrderId());
+        trade.setPairName(pairName);
         tradeMapper.insertTrade(trade);
 
         log.info("Executed trade id={} user={} {} {} {} @ {} total={} {} (priceId={})",
@@ -123,6 +133,7 @@ public class TradeServiceImpl implements TradeServiceInterface {
 
     private TradeResponse toResponse(Trade trade) {
         TradeResponse response = new TradeResponse();
+        response.setClientOrderId(trade.getClientOrderId());
         response.setTradeId(trade.getId());
         response.setUserId(trade.getUserId());
         response.setTradeType(TradeType.valueOf(trade.getTradeType()));
@@ -130,7 +141,19 @@ public class TradeServiceImpl implements TradeServiceInterface {
         response.setPrice(trade.getPrice());
         response.setTotalAmount(trade.getTotalAmount());
         response.setTradeTime(trade.getTradeTime());
+        response.setPairName(trade.getPairName());
         return response;
+    }
+
+    private TradeResponse replay(Trade existing, CryptoPairDto pair, TradeType tradeType, BigDecimal quantity) {
+        boolean sameOrder = Objects.equals(existing.getCryptoPairId(), pair.getId())
+                && tradeType.name().equals(existing.getTradeType())
+                && existing.getQuantity().compareTo(quantity) == 0;
+        if (!sameOrder) {
+            throw new DuplicateClientOrderIdException(existing.getClientOrderId());
+        }
+        log.info("Idempotent replay of trade id={} for clientOrderId={}", existing.getId(), existing.getClientOrderId());
+        return toResponse(existing);
     }
 
 }
